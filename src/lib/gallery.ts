@@ -23,9 +23,10 @@ export const folderOrder = ["ogrod", "poziom0", "poziom1", "poziom2", "poziom3",
 
 export const LOCAL_KEY = "gallery-overrides-v1";
 
-const files = import.meta.glob("@/assets/Dom Piekiełko/**/*.{jpg,JPG,jpeg,png,webp}", {
+const files = import.meta.glob("@/assets/Dom Piekiełko/**/*.{jpg,JPG,jpeg,JPEG,png,PNG,webp,WEBP}", {
   eager: true,
-  as: "url",
+  query: "?url",
+  import: "default",
 }) as Record<string, string>;
 
 /** Wszystkie pliki znalezione w src/assets/Dom Piekiełko */

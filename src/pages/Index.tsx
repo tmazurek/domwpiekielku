@@ -1,4 +1,4 @@
-import { useState } from "react";
+import { useEffect, useMemo, useState } from "react";
 import { Button } from "@/components/ui/button";
 import { Card, CardContent } from "@/components/ui/card";
 import { 
@@ -13,50 +13,79 @@ import {
   Flame,
   DoorOpen,
   Layers,
-  TreePine
+  TreePine,
+  ChevronLeft,
+  ChevronRight,
+  X
 } from "lucide-react";
 
 import heroImage from "@/assets/hero-house.jpg";
+import { buildGallery, folderDisplayNames, groupByFolder } from "@/lib/gallery";
 
-
-// Load all images from the "Dom Piekiełko" folder and subfolders, grouped by folder
-const domPiekielkoImagesByFolder = Object.entries(
-  import.meta.glob("@/assets/Dom Piekiełko/**/*.{jpg,JPG,jpeg,png,webp}", {
-    eager: true,
-    as: "url",
-  })
-).reduce((acc, [path, src]) => {
-  // Extract folder name from path (e.g., "Dom Piekiełko/ogrod/image.jpg" -> "ogrod")
-  const pathParts = path.split("/");
-  const folderIndex = pathParts.findIndex(part => part === "Dom Piekiełko");
-  const folderName = folderIndex >= 0 && pathParts.length > folderIndex + 1 
-    ? pathParts[folderIndex + 1] 
-    : "inne";
-  
-  if (!acc[folderName]) {
-    acc[folderName] = [];
-  }
-  
-  acc[folderName].push({
-    src: src as string,
-    alt: "Dom Piekiełko",
-  });
-  
-  return acc;
-}, {} as Record<string, Array<{ src: string; alt: string }>>);
-
-// Map folder names to display names
-const folderDisplayNames: Record<string, string> = {
-  ogrod: "Ogród",
-  poziom0: "Przyziemie (Poziom 0)",
-  poziom1: "Piętro 1",
-  poziom2: "Piętro 2",
-  poziom3: "Piętro 3 (Poddasze)",
-  inne: "Inne",
+const getImageAlt = (caption: string, folderName: string, index: number) => {
+  if (caption && caption !== "Dom Piekiełko") return caption;
+  return `${folderDisplayNames[folderName] || folderName} – zdjęcie ${index + 1}`;
 };
 
 const Index = () => {
-  const [selectedImage, setSelectedImage] = useState<string | null>(null);
+  const [selectedIndex, setSelectedIndex] = useState<number | null>(null);
+
+  const groupedGallery = useMemo(() => {
+    const visible = buildGallery().filter((img) => !img.hidden);
+    return groupByFolder(visible);
+  }, []);
+
+  const orderedImages = useMemo(
+    () =>
+      groupedGallery.flatMap(([folderName, images]) =>
+        images.map((image, index) => ({
+          ...image,
+          alt: getImageAlt(image.caption, folderName, index),
+        }))
+      ),
+    [groupedGallery]
+  );
+
+  const selectedImage = selectedIndex !== null ? orderedImages[selectedIndex] : null;
+
+  const showPrevImage = () => {
+    setSelectedIndex((prev) =>
+      prev === null ? null : (prev - 1 + orderedImages.length) % orderedImages.length
+    );
+  };
+
+  const showNextImage = () => {
+    setSelectedIndex((prev) =>
+      prev === null ? null : (prev + 1) % orderedImages.length
+    );
+  };
+
+  useEffect(() => {
+    if (selectedIndex === null) return;
+
+    const previousOverflow = document.body.style.overflow;
+    document.body.style.overflow = "hidden";
+
+    const handleKeyDown = (event: KeyboardEvent) => {
+      if (event.key === "Escape") {
+        setSelectedIndex(null);
+      } else if (event.key === "ArrowLeft") {
+        setSelectedIndex((prev) =>
+          prev === null ? null : (prev - 1 + orderedImages.length) % orderedImages.length
+        );
+      } else if (event.key === "ArrowRight") {
+        setSelectedIndex((prev) =>
+          prev === null ? null : (prev + 1) % orderedImages.length
+        );
+      }
+    };
+
+    window.addEventListener("keydown", handleKeyDown);
+    return () => {
+      document.body.style.overflow = previousOverflow;
+      window.removeEventListener("keydown", handleKeyDown);
+    };
+  }, [selectedIndex, orderedImages.length]);
 
   const features = [
     { icon: Mountain, title: "Baza wypadowa w góry", description: "Mogielica 20 min, Turbacz 30 min" },
@@ -87,7 +116,7 @@ const Index = () => {
               </h1>
               <p className="text-xl md:text-2xl text-white/90 mb-2 flex items-center gap-2">
                 <MapPin className="w-5 h-5" />
-                Piekiełko , k. Limanowej
+                Piekiełko, k. Limanowej
               </p>
               <div className="text-2xl md:text-3xl font-bold text-accent mb-2">
                 650 000 zł
@@ -146,7 +175,7 @@ const Index = () => {
             <h2 className="text-3xl md:text-4xl font-bold text-foreground mb-6">
               O nieruchomości
             </h2>
-            <div className="prose prose-lg max-w-none text-muted-foreground">
+            <div className="prose prose-lg max-w-none text-muted-foreground prose-strong:text-foreground">
               <p className="mb-4">
                 Marzysz o domu w otoczeniu gór, z dala od miejskiego zgiełku, a jednocześnie z doskonałym dojazdem 
                 do Krakowa, Nowego Sącza i Limanowej? Ta nieruchomość to idealna propozycja dla dużej rodziny, 
@@ -263,35 +292,44 @@ const Index = () => {
             Galeria zdjęć
           </h2>
           <div className="space-y-12 max-w-6xl mx-auto">
-            {Object.entries(domPiekielkoImagesByFolder)
-              .sort(([a], [b]) => {
-                // Sort folders: ogrod, poziom0, poziom1, poziom2, poziom3, inne
-                const order = ['ogrod', 'poziom0', 'poziom1', 'poziom2', 'poziom3', 'inne'];
-                return (order.indexOf(a) === -1 ? 999 : order.indexOf(a)) - (order.indexOf(b) === -1 ? 999 : order.indexOf(b));
-              })
-              .map(([folderName, images]) => (
+            {groupedGallery.map(([folderName, images]) => {
+              const sectionOffset = orderedImages.findIndex(
+                (item) => item.id === images[0]?.id
+              );
+
+              return (
                 <div key={folderName} className="space-y-4">
                   <h3 className="text-2xl md:text-3xl font-semibold text-foreground mb-6">
                     {folderDisplayNames[folderName] || folderName}
                   </h3>
                   <div className="grid grid-cols-1 md:grid-cols-2 lg:grid-cols-3 gap-4">
-                    {images.map((image, index) => (
-                      <div
-                        key={index}
-                        className="relative aspect-[4/3] overflow-hidden rounded-lg cursor-pointer group"
-                        onClick={() => setSelectedImage(image.src)}
-                      >
-                        <img
-                          src={image.src}
-                          alt={image.alt}
-                          className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
-                        />
-                        <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
-                      </div>
-                    ))}
+                    {images.map((image, index) => {
+                      const alt = getImageAlt(image.caption, folderName, index);
+                      const globalIndex = sectionOffset + index;
+
+                      return (
+                        <button
+                          key={image.id}
+                          type="button"
+                          className="relative aspect-[4/3] w-full overflow-hidden rounded-lg cursor-pointer group text-left focus-visible:outline-none focus-visible:ring-2 focus-visible:ring-ring focus-visible:ring-offset-2"
+                          onClick={() => setSelectedIndex(globalIndex)}
+                          aria-label={`Powiększ: ${alt}`}
+                        >
+                          <img
+                            src={image.src}
+                            alt={alt}
+                            loading="lazy"
+                            decoding="async"
+                            className="w-full h-full object-cover transition-transform duration-300 group-hover:scale-110"
+                          />
+                          <div className="absolute inset-0 bg-black/0 group-hover:bg-black/20 transition-colors duration-300" />
+                        </button>
+                      );
+                    })}
                   </div>
                 </div>
-              ))}
+              );
+            })}
           </div>
         </div>
       </section>
@@ -373,20 +411,26 @@ const Index = () => {
             </p>
             <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
               <Button 
+                asChild
                 size="lg" 
                 variant="cta"
                 className="w-full sm:w-auto"
               >
-                <Phone className="w-5 h-5" />
-                Zadzwoń: 603 608 067
+                <a href="tel:+48603608067">
+                  <Phone className="w-5 h-5" />
+                  Zadzwoń: 603 608 067
+                </a>
               </Button>
               <Button 
+                asChild
                 size="lg" 
                 variant="secondary"
                 className="w-full sm:w-auto"
               >
-                <Mail className="w-5 h-5" />
-                Wyślij e-mail: tmazurek@outlook.com
+                <a href="mailto:tmazurek@outlook.com">
+                  <Mail className="w-5 h-5" />
+                  Wyślij e-mail: tmazurek@outlook.com
+                </a>
               </Button>
             </div>
           </div>
@@ -396,27 +440,71 @@ const Index = () => {
       {/* Footer */}
       <footer className="py-8 bg-muted/30">
         <div className="container mx-auto px-4 text-center text-muted-foreground">
-          <p>© 2025 Ogłoszenie nieruchomości. Wszelkie prawa zastrzeżone.</p>
+          <p>© {new Date().getFullYear()} Ogłoszenie nieruchomości. Wszelkie prawa zastrzeżone.</p>
         </div>
       </footer>
 
       {/* Image Modal */}
-      {selectedImage && (
+      {selectedImage && selectedIndex !== null && (
         <div
+          role="dialog"
+          aria-modal="true"
+          aria-label="Podgląd zdjęcia"
           className="fixed inset-0 bg-black/90 z-50 flex items-center justify-center p-4"
-          onClick={() => setSelectedImage(null)}
+          onClick={() => setSelectedIndex(null)}
         >
-          <img
-            src={selectedImage}
-            alt="Property"
-            className="max-w-full max-h-full object-contain"
-          />
           <button
-            className="absolute top-4 right-4 text-white text-4xl hover:text-accent transition-colors"
-            onClick={() => setSelectedImage(null)}
+            type="button"
+            aria-label="Zamknij podgląd"
+            className="absolute top-4 right-4 z-10 rounded-full p-2 text-white hover:bg-white/10 hover:text-accent transition-colors"
+            onClick={(e) => {
+              e.stopPropagation();
+              setSelectedIndex(null);
+            }}
           >
-            ×
+            <X className="w-8 h-8" />
           </button>
+
+          {orderedImages.length > 1 && (
+            <>
+              <button
+                type="button"
+                aria-label="Poprzednie zdjęcie"
+                className="absolute left-4 top-1/2 -translate-y-1/2 z-10 rounded-full p-2 text-white hover:bg-white/10 hover:text-accent transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  showPrevImage();
+                }}
+              >
+                <ChevronLeft className="w-10 h-10" />
+              </button>
+              <button
+                type="button"
+                aria-label="Następne zdjęcie"
+                className="absolute right-4 top-1/2 -translate-y-1/2 z-10 rounded-full p-2 text-white hover:bg-white/10 hover:text-accent transition-colors"
+                onClick={(e) => {
+                  e.stopPropagation();
+                  showNextImage();
+                }}
+              >
+                <ChevronRight className="w-10 h-10" />
+              </button>
+            </>
+          )}
+
+          <img
+            src={selectedImage.src}
+            alt={selectedImage.alt}
+            className="max-w-full max-h-full object-contain"
+            onClick={(e) => e.stopPropagation()}
+          />
+
+          <div
+            className="absolute bottom-4 left-1/2 -translate-x-1/2 rounded-full bg-black/60 px-4 py-1.5 text-sm text-white"
+            onClick={(e) => e.stopPropagation()}
+          >
+            {selectedIndex + 1} / {orderedImages.length}
+          </div>
         </div>
       )}
     </div>
