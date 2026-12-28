@@ -186,7 +186,13 @@ const Index = () => {
                 <strong>Wyjątkowa lokalizacja – baza wypadowa w góry:</strong> Idealne miejsce dla miłośników 
                 aktywnego wypoczynku. W zasięgu krótkiej przejażdżki znajdują się najpiękniejsze pasma górskie 
                 Małopolski – Mogielica (20 min), Turbacz (30 min), Jaworzyna (40 min). Jednocześnie świetna 
-                komunikacja: Limanowa 5 min, Nowy Sącz 30 min, Kraków 60 min.
+                komunikacja: Limanowa 5 min, Nowy Sącz 30 min, Kraków 60 min. Dodatkowym atutem jest budowana 
+                trasa kolejowa, która połączy Limanową z Krakowem w około 45 minut.
+              </p>
+              <p className="mb-4">
+                <strong>Wygodny, świeżo odnowiony dojazd:</strong> Niedawno wyremontowano drogę dojazdową 
+                prowadzącą do naszej drogi wewnętrznej, a zaraz przy niej wykonano wybrukowany chodnik na całej 
+                długości – to duży komfort na co dzień dla pieszych i rodzin z dziećmi.
               </p>
               <p>
                 <strong>Przestronny dom po remontach:</strong> Solidny dom z lat 90-tych z nowym piecem gazowym, 
@@ -389,7 +395,8 @@ const Index = () => {
                       <li>• Wodociąg miejski</li>
                       <li>• Szambo</li>
                       <li>• Działka 15 arów</li>
-                      <li>• Dojazd asfaltowy + 50m utwardzony</li>
+                      <li>• Wyremontowany dojazd asfaltowy + 50 m utwardzony</li>
+                      <li>• Wybrukowany chodnik wzdłuż całej drogi wewnętrznej</li>
                     </ul>
                   </div>
                 </div>
@@ -409,7 +416,7 @@ const Index = () => {
             <p className="text-lg mb-8 text-primary-foreground/90">
               Skontaktuj się z nami, aby umówić się na oglądanie lub dowiedzieć się więcej.
             </p>
-            <div className="flex flex-col sm:flex-row gap-4 justify-center items-center">
+            <div className="flex flex-col sm:flex-row sm:flex-wrap gap-4 justify-center items-center">
               <Button 
                 asChild
                 size="lg" 
@@ -419,6 +426,17 @@ const Index = () => {
                 <a href="tel:+48603608067">
                   <Phone className="w-5 h-5" />
                   Zadzwoń: 603 608 067
+                </a>
+              </Button>
+              <Button 
+                asChild
+                size="lg" 
+                variant="cta"
+                className="w-full sm:w-auto"
+              >
+                <a href="tel:+48600442610">
+                  <Phone className="w-5 h-5" />
+                  Zadzwoń: 600 442 610
                 </a>
               </Button>
               <Button 
