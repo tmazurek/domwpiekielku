@@ -1,5 +1,14 @@
 import { galleryConfig, extraImages, type GalleryOverride } from "@/data/galleryConfig";
 
+export type ExtraGalleryImage = {
+  id: string;
+  url: string;
+  folder: string;
+  caption?: string;
+  order?: number;
+  storagePath?: string | null;
+};
+
 export type GalleryImage = {
   id: string;
   src: string;
@@ -8,6 +17,7 @@ export type GalleryImage = {
   order: number;
   hidden: boolean;
   external?: boolean;
+  storagePath?: string | null;
 };
 
 export const folderDisplayNames: Record<string, string> = {
@@ -52,9 +62,12 @@ export function writeLocalOverrides(data: Record<string, GalleryOverride>) {
   localStorage.setItem(LOCAL_KEY, JSON.stringify(data));
 }
 
-export function buildGallery(local: Record<string, GalleryOverride> = {}): GalleryImage[] {
+export function buildGallery(
+  overrides: Record<string, GalleryOverride> = {},
+  remoteExtra: ExtraGalleryImage[] = []
+): GalleryImage[] {
   const list: GalleryImage[] = baseImages.map((img, index) => {
-    const o = { ...galleryConfig[img.id], ...local[img.id] } as GalleryOverride;
+    const o = { ...galleryConfig[img.id], ...overrides[img.id] } as GalleryOverride;
     return {
       id: img.id,
       src: img.src,
@@ -65,8 +78,13 @@ export function buildGallery(local: Record<string, GalleryOverride> = {}): Galle
     };
   });
 
-  extraImages.forEach((e, index) => {
-    const o = { ...galleryConfig[e.id], ...local[e.id] } as GalleryOverride;
+  const combinedExtra: ExtraGalleryImage[] = [...extraImages, ...remoteExtra];
+  const seenExtraIds = new Set<string>();
+
+  combinedExtra.forEach((e, index) => {
+    if (seenExtraIds.has(e.id)) return;
+    seenExtraIds.add(e.id);
+    const o = { ...galleryConfig[e.id], ...overrides[e.id] } as GalleryOverride;
     list.push({
       id: e.id,
       src: e.url,
@@ -75,6 +93,7 @@ export function buildGallery(local: Record<string, GalleryOverride> = {}): Galle
       order: o.order ?? e.order ?? 1000 + index,
       hidden: !!o.hidden,
       external: true,
+      storagePath: e.storagePath ?? null,
     });
   });
 
